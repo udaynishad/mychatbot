@@ -9,12 +9,12 @@ load_dotenv()
 
 # Page configuration
 st.set_page_config(
-    page_title="MyChat AI",
+    page_title="Chatbot-by-Annu",
     page_icon="🤖",
     layout="centered"
 )
 
-st.title("🤖 MyChat AI")
+st.title("🤖 Chatbot -by Annu(12th)")
 st.caption("Your personal AI assistant powered by Google Gemini")
 
 # Read API key from Streamlit Cloud or local .env
