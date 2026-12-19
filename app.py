@@ -1,10 +1,10 @@
 
 import streamlit as st
-from google import genai
+from openai import OpenAI
 from dotenv import load_dotenv
 import os
 
-# Load local environment variables
+# Load environment variables
 load_dotenv()
 
 # Page configuration
@@ -15,21 +15,25 @@ st.set_page_config(
 )
 
 st.title("🤖 Chatbot -by Annu(12th)")
-st.caption("Your personal AI assistant powered by Google Gemini")
+st.caption("Your personal AI assistant powered by OpenRouter")
 
-# Read API key from Streamlit Cloud or local .env
+# Get API key
 try:
-    api_key = st.secrets["GEMINI_API_KEY"]
+    api_key = st.secrets["OPENROUTER_API_KEY"]
 except Exception:
-    api_key = os.getenv("GEMINI_API_KEY")
+    api_key = os.getenv("OPENROUTER_API_KEY")
 
-# Check API key
 if not api_key:
-    st.error("API Key not found! Please configure GEMINI_API_KEY.")
+    st.error("OpenRouter API Key not found!")
     st.stop()
 
-# Create Gemini client
-client = genai.Client(api_key=api_key)
+# OpenRouter client
+client = OpenAI(
+    api_key=api_key,
+    base_url="https://openrouter.ai/api/v1"
+)
+
+MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free"
 
 # Chat history
 if "messages" not in st.session_state:
@@ -54,31 +58,28 @@ if question:
         st.markdown(question)
 
     with st.chat_message("assistant"):
-        with st.spinner("AI is thinking..."):
-            try:
-                # Send conversation history to Gemini
-                response = client.models.generate_content(
-                    model="gemini-3.8-flash",
-                    contents=[
-                        {
-                            "role": "user" if msg["role"] == "user" else "model",
-                            "parts": [{"text": msg["content"]}]
-                        }
-                        for msg in st.session_state.messages
-                    ]
+        try:
+            with st.spinner("AI is thinking..."):
+
+                response = client.chat.completions.create(
+                    model=MODEL,
+                    messages=st.session_state.messages,
+                    stream=True
                 )
 
-                answer = response.text or "Sorry, no response received."
+                answer = st.write_stream(
+                    chunk.choices[0].delta.content or ""
+                    for chunk in response
+                )
 
-                st.markdown(answer)
+            st.session_state.messages.append({
+                "role": "assistant",
+                "content": answer
+            })
 
-                st.session_state.messages.append({
-                    "role": "assistant",
-                    "content": answer
-                })
-
-            except Exception as e:
-                st.error(f"Something went wrong: {e}")
+        except Exception as e:
+            st.error(f"Something went wrong: {e}")
+            st.session_state.messages.pop()
 
 # Sidebar
 with st.sidebar:
@@ -89,4 +90,4 @@ with st.sidebar:
         st.session_state.messages = []
         st.rerun()
 
-    st.caption("Powered by Google Gemini")
+    st.caption("Powered by OpenRouter")
